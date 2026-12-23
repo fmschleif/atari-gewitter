@@ -23,3 +23,7 @@ top of `src/director.asm`.
 
 Music: Beethoven (Moonlight Sonata, Pastoral Symphony) and Vivaldi (Winter), arranged for
 POKEY. `src/atari.inc` is by Freddy Offenga, Christian Groessler and Christian Krueger.
+
+## License
+
+MIT, see `LICENSE`. This does not cover `src/atari.inc`, which belongs to its authors.
