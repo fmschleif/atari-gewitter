@@ -23,7 +23,7 @@ WR_FC:  sta LogoTab,x
         lda #1
         sta WatSz
         sta DA_Sz+1
-        lda #$54
+        lda #$74
         sta DH_Pri+1
         lda FlkX+1              ; and others over the lake
         sta GlintX

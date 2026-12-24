@@ -438,8 +438,11 @@ SC_Regs:
         lda WinCol
 SC_Bolt:
         sta COLPF3
-        lda #>CloudFont
+        ldx GreyOn
+        lda GG_Fn,x
         sta CHBASE
+        lda GG_Pr,x
+        sta PRIOR
         rts
 
 CloudScroll:
@@ -462,7 +465,10 @@ CS_Go:  inc CloudLo
 CS_Set: lda CloudLo
         and #3
         eor #3
-        sta HSCROL
+        ldx GreyOn
+        beq CS_Fin
+        and #2                  ; a pixel of GTIA 9 is two clocks
+CS_Fin: sta HSCROL
         lda CloudHi
         sta VTmp
         lda CloudLo

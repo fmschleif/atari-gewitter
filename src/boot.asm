@@ -21,6 +21,9 @@ ST_Cp:  lda LOWLOAD,y
         inc ST_Cp+5
         dex
         bne ST_Cp
+        lda #>STORMLOAD
+        ldx #>UNDERSTORM
+        jsr ToUnder
         jsr BuildFoldTabs
         jsr BuildDyTabs
         jsr BuildDistX
@@ -35,6 +38,7 @@ ST_Ri:  lda RISELOAD,y
         dex
         bne ST_Ri
         jsr InitSin512
+        jsr BuildBanks
         jsr BuildDropTabs
         jsr BuildWaves          ; LAST: it reuses the memory of the sources
         jsr SkateIn
@@ -48,6 +52,7 @@ ST_Go:  lda GOLDLOAD,y
         inc ST_Go+5
         dex
         bne ST_Go
+        jsr StageInit
         jsr BuildDList
         jsr InitSky
         jsr FixHues
@@ -123,6 +128,7 @@ MI_L:   lda WaveSeed,x
 Main:
         jsr ReadKeys
         jsr DawnScene
+        jsr FogLift
         jsr WinterScene
         jsr UpdateStorm
         jsr UpdateRain
@@ -154,6 +160,10 @@ VBI:
         inc Missed
         jmp XITVBV
 VB_Go:  inc InVbi
+        lda DawnAt              ; no storm by day, and no time to spare
+        bne VB_Day
+        jsr StageTick
+VB_Day:
         jsr Director
         dec TickCt
         bne VB_NoT
@@ -163,6 +173,10 @@ VB_Go:  inc InVbi
         jsr SoundUpdate
 VB_NoT: jsr MusicTick
         jsr StormFrame
+        lda DawnAt
+        bne VB_Day2
+        jsr GreyTick
+VB_Day2:
         jsr SkyFade
         jsr SkyColours
         jsr CloudScroll
@@ -208,7 +222,8 @@ RK_L:   cmp DigitKey,x
         dex
         bpl RK_L
 RK_Ret: rts
-RK_Set: lda BirdP               ; the birds have borrowed the drops' glyphs
+RK_Set: lda BirdP               ; the birds or the mist have the drops' glyphs
+        ora FogLf
         bne RK_Ret
         stx PCur+P_RAIN
         stx PTgt+P_RAIN

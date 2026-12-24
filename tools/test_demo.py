@@ -28,8 +28,8 @@ def const(name):
 def main(prefix):
     m = Machine(prefix); mem = m.mem
     NP, H, LUP = const('NPARAM'), 136, 67
-    P = {n: const('P_' + n) for n in 'SKY DIM AMP RAIN MOON LOGO LCOL STORM GLASS GX CLOUD GHUE MUSIC DAWN RISE WARM WIN FLIES SHOT FISH HIT GOLD SNOW ICE FROST CRACK SKATE BIRD STAR METEOR GILD'.split()}
-    LIMIT = {'SKY': 24, 'SNOW': 3, 'ICE': 40, 'FROST': 10, 'CRACK': 1, 'SKATE': 1, 'DAWN': 1, 'RISE': 56, 'WARM': 65, 'WIN': 1, 'FLIES': 1, 'SHOT': 1, 'FISH': 6, 'GOLD': 56, 'HIT': 1, 'DIM': 60, 'AMP': 8, 'RAIN': 5, 'LCOL': 7, 'STORM': 3, 'STAR': 40, 'METEOR': 2, 'GILD': 17, 'GLASS': 2, 'MUSIC': 6, 'BIRD': 1, 'MOON': H, 'LOGO': H}
+    P = {n: const('P_' + n) for n in 'SKY DIM AMP RAIN MOON LOGO LCOL STORM GLASS GX CLOUD GHUE MUSIC DAWN RISE WARM WIN SHOT FISH HIT GOLD SNOW ICE FROST CRACK SKATE BIRD STAR METEOR GILD MIST GREY'.split()}
+    LIMIT = {'SKY': 24, 'SNOW': 3, 'ICE': 40, 'FROST': 10, 'CRACK': 1, 'SKATE': 1, 'DAWN': 1, 'RISE': 56, 'WARM': 65, 'WIN': 1, 'SHOT': 1, 'FISH': 6, 'GOLD': 56, 'HIT': 1, 'DIM': 60, 'AMP': 8, 'RAIN': 5, 'LCOL': 7, 'STORM': 3, 'STAR': 40, 'METEOR': 2, 'GILD': 17, 'MIST': 178, 'GREY': 2, 'GLASS': 2, 'MUSIC': 6, 'BIRD': 1, 'MOON': H, 'LOGO': H}
 
     # --- tables that have to agree with each other ---
     rr = m['ROWREP']
@@ -126,7 +126,7 @@ def main(prefix):
         if 'landed' in first and 'at' not in first and mem[m['RIPON']]: first['at'] = mem[m['RIPROW']]
         if f % 8 == 0:
             m.call(m['UPDATERAIN']); m.call(m['SERVESPLASH'])
-        now_ = (('strike', mem[m['HITT']] > 0), ('shot', mem[m['SHOTT']] > 0), ('fish', mem[m['FISHT']] + mem[m['FISHT'] + 1] > 0), ('window', mem[m['WINCOL']] > 0),
+        now_ = (('strike', mem[m['HITT']] > 0), ('shot', mem[m['SHOTT']] > 0), ('fish', mem[m['FISHT']] > 0), ('window', mem[m['WINCOL']] > 0),
                 ('dawn', mem[m['DAWNAT']] > 0), ('birds', mem[m['BIRDP']] > 0), ('stars', cur('STAR') > 1), ('gold', cur('GILD') == 17), ('falls', mem[m['STARST']] > 1), ('ring', mem[m['RIPON']] > 0), ('snow', cur('SNOW') > 0), ('ice', mem[m['ICEAT']] == 40), ('glow', cur('SKY') > 22), ('skater', mem[m['SKSEG']] > 0), ('risen', cur('RISE') == 56 and mem[m['RISECOL']] == 0))
         for n_, on in now_:
             if on != (dict(story_).get(n_, False) if (story_ := [(a, b) for a, b, _ in story]) else False): story.append((n_, on, f))

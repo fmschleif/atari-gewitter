@@ -49,4 +49,16 @@ GOLDLOAD     = PMBASEA+$300
 IDXBASE      = $A600            ; and the variables after it
 FONTCLOUD    = $AC00
 CLOUDMAPB    = $B000            ; 4 pages, one per row
+; stage.asm: 2K that belong to the skater, the rising Fuji and the constellation or to the
+; storm's clouds, and both under the OS
+STAGEB       = $5800
+UNDERSTORM   = $C000
+UNDERDAY     = $C800
+STORMLOAD    = $4800            ; behind RISELOAD, in what becomes DropTabs
+ONCEBASE     = $5000            ; and behind that once.asm
+STAGECODE    = Sun3+LOGO_H      ; loaded behind GOLDLOAD and moved with it
+STAGEINIT    = GOLDLOAD+$400
+FOGCODE      = $5640            ; free once dist_by_dy is used up
+FOGVARS      = $56C0
+FOGLOAD      = PMBASEA+$780     ; pack.py knows these two loads as well
 ARTBASE      = $B400            ; sprites, palettes, curves

@@ -109,6 +109,7 @@ XF2:   sta R2XAccHi
 ; ---- aim the shared third source: background wave 2, or the drop ----
         lda #0                  ; three background waves: no extra DC
         sta DcBiasA+1
+        sta FogSt
         lda #64                 ; wave 2 is centred on row 16
         sta SrcCy
         lda Off2E
@@ -210,10 +211,21 @@ RL_NoP2:
         lda PhaseBase1
         adc SlowTime
         tax
-        lda VShiftTab,x
-        ldy RowY
+        ldy RowY                ; mist: no row is darker than P_MIST at the
+        tya                     ; horizon, and two less for each row nearer
+        asl
+        sta TmpM
+        lda PCur+P_MIST
+        sbc TmpM
+        bcc RL_Clear
+        cmp BaseTab,y
+        bcs RL_Mist
+RL_Clear:
+        lda BaseTab,y
+RL_Mist:
+        ror TmpM                ; for FogBank: carry is set if it is mist
         clc
-        adc BaseTab,y           ; 25..195
+        adc VShiftTab,x         ; 25..195
         sec
         sbc #BASE_SHIFT         ; room for three sources worth of DC
         bcs RL_NoClamp
@@ -249,6 +261,7 @@ RL_D2P:
         adc #>DistX
         sta DistE2A+2
         sta DistO2A+2
+        jsr FogBank
 
         ldx RowY
         lda ScrLoTab,x

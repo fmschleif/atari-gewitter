@@ -1,8 +1,8 @@
 ; ====================================================================
 ; life.asm - who else is at the lake.  Vertical blank.
 ; ====================================================================
-; A window on the hill, a character in COLPF3.  Fireflies and a fish: players
-; 2 and 3, which nobody needs in the water.  A shooting star: the same two up
+; A window on the hill, a character in COLPF3.  Fish: players 2 and 3, which
+; nobody needs in the water.  A shooting star: the same two up
 ; among the clouds, where they are free as well.
 ; ====================================================================
 LifeInit:
@@ -14,21 +14,7 @@ LI_L:   sta SpReq,x
         bne LI_L
         sta WatHP
         sta WatHP+1
-        ldx #3
-LI_F:   lda FlyMin,x
-        sta FlyY,x
-        lda LI_Ph,x
-        sta FlyPh,x
-        txa
-        sta FlyBit,x
-        dex
-        bpl LI_F
-        lda #66
-        sta FlyX
-        lda #182
-        sta FlyX+1
         rts
-LI_Ph:  .byte 0,90,150,210
 
 LifeTick:
         inc LifeCnt
@@ -37,94 +23,13 @@ LifeTick:
         beq LT_Win
         lda RANDOM
         and #15
-        bne LT_Fly              ; as it was
+        bne LT_Shot             ; as it was
         lda RANDOM
         and #2
         ora #$18
         clc
         adc HueOfs
 LT_Win: sta WinCol
-; --- fireflies: one of four each frame ---
-LT_Fly: lda LifeCnt
-        and #3
-        tax
-        lsr
-        tay                     ; its player
-        lda FishT
-        ora FishT+1
-        ora PlMode
-        beq LT_Mine
-        jmp LT_Shot             ; the fish have both
-LT_Mine:
-        lda #0
-        jsr PutFly
-        lda PCur+P_FLIES
-        bne LT_NoHd
-        jmp LT_Hide
-LT_NoHd:
-        lda RANDOM              ; wander
-        and #7
-        cmp #1
-        beq LT_Up
-        bcs LT_NoY
-        lda FlyY,x
-        cmp FlyMin,x
-        beq LT_NoY
-        dec FlyY,x
-        bne LT_NoY              ; always
-LT_Up:  lda FlyY,x
-        cmp FlyMax,x
-        beq LT_NoY
-        inc FlyY,x
-LT_NoY: lda RANDOM
-        and #31
-        cmp #2
-        bcs LT_NoB
-        adc FlyBit,x            ; 0 or 1
-        and #7
-        sta FlyBit,x
-LT_NoB: cpx #1
-        beq LT_X
-        cpx #3
-        bne LT_NoX
-LT_X:   lda RANDOM
-        and #15
-        cmp #2
-        bcs LT_NoX
-        asl
-        adc #$FF                ; -1 or +1
-        clc
-        adc FlyX,y
-        cmp #54
-        bcc LT_NoX
-        cmp #194
-        bcs LT_NoX
-        sta FlyX,y
-LT_NoX: lda FlyX,y
-        sta WatHP,y
-        inc FlyPh,x             ; glow, and dark for a while
-        lda FlyPh,x
-        and #$7F
-        cmp #72
-        bcs LT_Shot
-        lsr
-        lsr
-        lsr
-        sty VTmp2
-        tay
-        lda FlyGlow,y
-        clc
-        adc HueOfs
-        ldy VTmp2
-        sta WatCol,y
-        ldy FlyBit,x
-        lda FlyPix,y
-        ldy VTmp2
-        jsr PutFly
-        jmp LT_Shot
-LT_Hide:
-        sta WatHP,y
-
 ; --- the shooting star ---
 LT_Shot:
         ldx ShotT
@@ -155,131 +60,129 @@ LS_Go:  lda #0                  ; a scanline a frame, four across
 LS_End: lda #0
         sta ShotT
 
-; --- fish: two at most, each a player at double width ---
+FISH_DIVE    = 84               ; its nose meets the water
+; --- fish, one after the other: players 2 and 3, double width, on top of each
+; other.  PRIOR's bit 5 ORs their colours, and that is the third one.
 LT_Fish:
+        lda PlMode              ; winter has the players, see flakes.asm
+        bne LF_Ret
+        lda FishT
+        bne LF_Run
+        sta WatHP
+        sta WatHP+1
+        sta WatSz
         lda FishGap
         beq LF_May
         dec FishGap
-        jmp LF_Both
+LF_Ret: rts
 LF_May: lda PCur+P_FISH
-        beq LF_Both
-        ldx #0
-        lda FishT
-        beq LF_New
-        inx
-        lda FishT+1
-        bne LF_Both
-LF_New: dec PCur+P_FISH
+        beq LF_Ret
+        dec PCur+P_FISH
         dec PTgt+P_FISH
-        lda #30                 ; the next one a little later
+        lda #20                 ; the next one a little later
         sta FishGap
-        inc FishT,x
-        txa
-        clc
-        adc #>Player2
-        sta VPtr+1
-        lda #HORIZON
-        sta VPtr
-        ldy #84                 ; fireflies out of the way
+        inc FishT
+        ldy #84
         lda #0
-LF_Clr: sta (VPtr),y
+LF_Clr: sta Player2+HORIZON,y
+        sta Player3+HORIZON,y
         dey
         bne LF_Clr
+        lda FishN               ; now here, now there
+        eor #1
+        sta FishN
+        tax
         lda RANDOM
         and #15
-        adc LF_X0,x
-        sta FishX,x
-        lda LF_Line,x
-        sta FishTop,x
-        jsr LF_Splash
-LF_Both:
-        ldx #0
-        jsr OneFish
-        ldx #1
-        jsr OneFish
-        lda FishT
-        ora FishT+1
-        beq LF_Sz
-        lda #1
-LF_Sz:  ldx PlMode              ; winter has them, see flakes.asm
-        bne LF_Ret
-        sta WatSz
-LF_Ret: rts
-
-OneFish:
-        lda FishT,x
-        beq LF_Ret
-        txa
         clc
-        adc #>Player2
-        sta VPtr+1
-        lda FishTop,x           ; wipe
-        sta VPtr
-        ldy #FISH_H-1
+        adc LF_X0,x
+        sta FishX
+        lda LF_Line,x
+        sta FishTop
+        lda #4
+        ldx #0
+        jmp LF_Splash
+LF_Run: ldy FishTop             ; wipe
+        ldx #FISH_H
         lda #0
-LF_W:   sta (VPtr),y
-        dey
-        bpl LF_W
-        inc FishT,x
-        lda FishT,x
+LF_W:   sta Player2,y
+        sta Player3,y
+        iny
+        dex
+        bne LF_W
+        inc FishT
+        lda FishT
         cmp #96
         bcs LF_End
-        lsr
+        cmp #FISH_DIVE
+        bne LF_Air
+        lda #12
+        ldx #46                 ; where its nose is now
+        jsr LF_Splash
+        lda FishT
+LF_Air: lsr
         tay
+        ldx FishN
         lda LF_Line,x
         sec
         sbc FishArc,y
-        sta FishTop,x
-        sta VPtr
-        lda LF_Pose,y
-        sta LF_Pix+1            ; FishPix is anywhere, so add
-        tya
-        clc
-        adc FishX,x
-        sta WatHP,x
-        lda DawnAt              ; silver by night, gold by day
-        beq LF_Silv
-        lda #$2A
-        clc
-        adc HueOfs
-        bne LF_Col              ; always
-LF_Silv:
-        lda #$0C
-LF_Col: sta WatCol,x
-        lda LF_Pix+1
-        clc
-        adc #<FishPix
-        sta LF_Pix+1
-        lda #0
-        adc #>FishPix
-        sta LF_Pix+2
+        sta FishTop
         lda LF_Line,x           ; what is below the surface does not show
         sec
-        sbc FishTop,x
-        beq LF_Ret
+        sbc FishTop
         cmp #FISH_H
         bcc LF_Cut
         lda #FISH_H
-LF_Cut: tay
-        dey
-LF_Pix: lda FishPix,y           ; patched
-        sta (VPtr),y
-        dey
-        bpl LF_Pix
-        rts
-LF_End: lda #0
-        sta FishT,x
-        sta WatHP,x
-        lda FishX,x
+LF_Cut: sta VTmp
+        tya
         clc
-        adc #48
-        sta FishX,x
+        adc FishX
+        sta WatHP
+        sta WatHP+1
+        ldx DawnAt              ; darker by night
+        lda LF_Back,x
+        clc
+        adc HueOfs
+        sta WatCol
+        lda LF_Bely,x
+        sta WatCol+1
+        lda #1
+        sta WatSz
+        ldx LF_Pose,y
+        lda LF_AL,x
+        sta LF_PA+1
+        lda LF_AH,x
+        sta LF_PA+2
+        lda LF_BL,x
+        sta LF_PB+1
+        lda LF_BH,x
+        sta LF_PB+2
+        ldy FishTop
+        ldx #0
+LF_D:   cpx VTmp
+        bcs LF_Dn
+LF_PA:  lda $FFFF,x             ; patched
+        sta Player2,y
+LF_PB:  lda $FFFF,x             ; patched
+        sta Player3,y
+        iny
+        inx
+        bne LF_D                ; always
+LF_Dn:  rts
+LF_End: lda #0
+        sta FishT
+        rts
+; A = sound, X = how far from where it leaped
 LF_Splash:
-        lda FishX,x
+        sta FishSn
+        txa
+        clc
+        adc FishX
         sec
         sbc #40                 ; its middle, colour clocks to water pixels
         lsr
         sta SpX
+        ldx FishN
         lda LF_Row,x
         sta SpRow
         lda #2
@@ -292,26 +195,10 @@ LF_Row: .byte 27,24
 LF_Pose:
     I .= 0
     .REPT 48
-        .BYTE I/10*FISH_H
+        .BYTE I/10
         I .= I+1
     .ENDR
-
-; A = pixels, X = firefly, Y = its player, 0 or 1.  Two scanlines.
-PutFly:
-        cpy #0
-        bne PF_3
-        ldy FlyY,x
-        sta Player2,y
-        sta Player2+1,y
-        ldy #0
-        rts
-PF_3:   ldy FlyY,x
-        sta Player3,y
-        sta Player3+1,y
-        ldy #1
-        rts
-FlyMin: .byte HORIZON+14,HORIZON+46,HORIZON+20,HORIZON+50
-FlyMax: .byte HORIZON+38,HORIZON+80,HORIZON+42,HORIZON+82
-FlyPix: .byte $80,$40,$20,$10,$08,$04,$02,$01
-FlyGlow:
-        .byte $C4,$C8,$DA,$DC,$DE,$DC,$DA,$C8,$C4
+; LF_AL to LF_BH, where the attitudes are, is in stage.asm: there was room
+LF_Back: .byte $26,$28          ; back and tail, by night and by day
+LF_Bely: .byte $0A,$0E          ; the belly.  The flank is both: $2E
+FlyPix: .byte $80,$40,$20,$10,$08,$04,$02,$01   ; one pixel, for the sparks

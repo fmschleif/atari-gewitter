@@ -18,9 +18,10 @@ import sys, re
 # reserved with .ds and so never appear in the xex.
 RESERVED = {
     'SHADEHI': 1024, 'SINSCALED512': 512, 'DROPTABS': 8*512,
-    'DISTX': 32*256, 'DLIST': 293, 'SKYBUF': 9*40, 'MISSILES': 5*256,
+    'DISTX': 25*256+160, 'DLIST': 293, 'SKYBUF': 9*40, 'MISSILES': 5*256,
     'WATERBUF': 40*32, 'FOLDE': 0x250,
 }
+# DISTX: from there on only 160 bytes of each page; stage.asm guards the rest.
 # WAVETABS is absent on purpose: BuildWaves writes it over dist_by_dy and
 # DropWave once those are used up.  data.asm guards the part that is not.
 
@@ -53,7 +54,8 @@ def main(base):
     # what is loaded at LOWLOAD lives at LOWBASE; DistX is built over it later
     low = L['LOWLOAD']
     # and the skater is loaded where the water will be, and moved by SkateIn
-    low = (low, L['WATERBASE'], L['RISELOAD'], L['GOLDLOAD'])      # the Fuji's pictures too, by Start
+    low = (low, L['WATERBASE'], L['RISELOAD'], L['GOLDLOAD'],      # the Fuji's pictures too, by Start
+           L['STORMLOAD'], L['ONCEBASE'], L['STAGEINIT'], L['FOGLOAD'], 0x9E48)              # and stage.asm
     regions = [(s, e, 'code/data $%04X' % s) for s, e, _ in segments(base + '.xex') if s not in low]
     regions.append((L['LOWBASE'], L['LOWEND'] - 1, 'low part'))
     for name, size in RESERVED.items():

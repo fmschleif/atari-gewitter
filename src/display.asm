@@ -133,12 +133,13 @@ DT_X:   lda DithOff             ; as DLI_Soft, but 73 to 84 cycles after the
 DLI_Soft:
         lda DithOff
         bne DF_X
-        lda RowLen,x
-        beq DF_X
-        tya
+DF_Mist: cpx #$FF               ; patched: FogRow.  Not a cycle more up to the
+        bcs DF_Fog              ; WSYNC: one line late, and the last colour of the
+        tya                     ; sky lands in the water
         pha
-        ldy RowLine,x
         lda RowLen,x
+        beq DF_Y
+        ldy RowLine,x
         tax
 DF_L:   lda LineCol,y
         sta WSYNC
@@ -152,6 +153,23 @@ DF_X:   pla
         tax
         pla
         rti
+; In mist: all of the row, and the hills' colour as well
+DF_Fog: tya
+        pha
+        ldy RowLine,x
+DF_FL:  lda LineCol,y
+        ldx FogLn-SKY_OFS-FOG_ROW*8,y
+        sta WSYNC
+        sta COLBK
+        stx COLPF0
+        txa                     ; mist in front of them, see lift.asm
+        adc #5                  ; + carry, set all the way
+        sta COLPF1
+        iny
+        tya
+        and #7
+        bne DF_FL
+        beq DF_Y                ; always
 RowLine:
     I .= 0
     .REPT ALL_ROWS
@@ -166,6 +184,8 @@ DLI_Split:
         lda #>SkyFont           ; scrolled row's DMA is the heaviest there is
         sta WSYNC
         sta CHBASE              ; before ANTIC reads the first glyph
+        lda #$14                ; and no more GTIA 9, if there was
+        sta PRIOR
         lda SkyTab+CLOUD_ROWS
         sta COLBK
         txa
@@ -319,7 +339,7 @@ DLI_Horizon:
         pha                     ; keep this short: with the OS's way in and
         txa                     ; the character row's DMA there are hardly
         pha                     ; forty cycles before the WSYNC is missed
-DH_Pri: lda #$54                ; patched: the skater is in front of the glass
+DH_Pri: lda #$74                ; patched: the skater is in front of the glass
         ldx WatHue
         sta WSYNC
         sta PRIOR

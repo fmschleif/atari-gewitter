@@ -18,6 +18,7 @@
         .INCLUDE "render.asm"       ; the water
         .INCLUDE "life.asm"         ; window, fireflies, shooting star, fish
         .INCLUDE "winter.asm"       ; snow and ice
+        .INCLUDE "lift.asm"         ; mist in front of the hills
         .INCLUDE "gild.asm"         ; which a shooting star turns to gold
 ; --- loaded elsewhere and moved down to $0700, see memmap.inc ---
         *= LOWBASE

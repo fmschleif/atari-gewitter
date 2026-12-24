@@ -9,6 +9,7 @@
 ; ====================================================================
 ; Main loop: change over when P_DAWN does.  It is dark then.
 DawnScene:
+        jsr FogWave
         lda PCur+P_DAWN
         cmp DawnAt
         bne DS_Chg
@@ -135,31 +136,6 @@ DN_NoSt:
 DawnTick:
         lda DawnAt
         beq DS_Same
-        ldx #3                  ; the water's hue, four of 28 a frame
-        lda LifeCnt
-        and #7
-        cmp #7
-        beq DT_NoHu
-        asl
-        asl
-        tay
-DT_Hu:        lda PCur+P_WARM
-        clc
-        adc Lead,y
-        sec
-        sbc #25                 ; the largest lead: at 0 all of it is blue
-        bcs DT_Warm
-        lda #0
-DT_Warm:
-        stx VTmp
-        tax
-        lda HueSeq,x
-        sta HueLine,y
-        ldx VTmp
-        iny
-        dex
-        bpl DT_Hu
-DT_NoHu:
         ldx LevCnt              ; ShadeStep's turn, or the picture is well on
         dex                     ; its way already: NTSC has no time for more
         beq DT_Not
@@ -170,6 +146,52 @@ DT_NoHu:
         bcs DT_Free
 DT_Not: rts
 DT_Free:
+        inc HueAt               ; the water's hue, two of 28 a frame, whenever
+        lda HueAt               ; there is time
+        and #15
+        cmp #14
+        bcs DT_Fog              ; the last two of 16 frames are the mist's
+        asl
+        tay
+DT_Hu:  lda PCur+P_WARM
+        clc
+        adc Lead,y
+        sbc #25-1               ; the largest lead: at 0 all of it is blue
+        bcs DT_Warm             ; (carry was clear, one more)
+        lda #0
+DT_Warm:
+        tax
+        lda HueSeq,x
+        sta HueLine,y
+        lda PCur+P_MIST         ; mist has no colour
+        beq DT_NoMi
+        lsr                     ; one clean edge, m/8 - m/32 - 7, and the banks
+        lsr                     ; reach across it
+        lsr
+        sta VTmp
+        lsr
+        lsr
+        eor #$FF
+        sec
+        adc VTmp
+        sec
+        sbc #7
+        bcc DT_NoMi
+        sty VTmp
+        cmp VTmp
+        bcc DT_NoMi
+        lda #0
+        sta HueLine,y
+DT_NoMi:
+        iny
+        tya
+        lsr
+        bcs DT_Hu
+        bcc DT_NoFo             ; always
+DT_Fog: lda PCur+P_MIST         ; it wanes slowly enough to end by itself
+        beq DT_NoFo
+        jsr FogTick
+DT_NoFo:
         lda RiseCol
         bne DT_Move
         lda #RISE_H

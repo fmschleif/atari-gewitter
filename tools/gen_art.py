@@ -167,6 +167,53 @@ emit('cloudfont', 'ANTIC 4 character set for the four cloud rows.', [('CloudFont
 emit('cloudmap', 'Four rows of 256: one row a page, so the scroll is one low byte\nand wraps by itself only if LMS never runs past the page - see SkyScroll.',
      [('CloudMap', cmap.reshape(-1))])
 
+# --------------------------------------------------------- storm clouds
+# In the storm the cloud rows are ANTIC 2 with GTIA 9, see stage.asm: 2 x 8 pixels of 16 greys a
+# character.  The columns the storm passes, in their places in four pages like the CloudMap's.
+def towers(seed):
+    """separate towers of cloud, each with a dark ragged base and lit heads, before a dim far layer"""
+    rng=np.random.default_rng(seed); W,H=1024,32
+    yy,xx=np.mgrid[0:H,0:W]; g=np.zeros((H,W))
+    def puff(cx,cy,rx,ry,b,dark=1.4):
+        dx=(xx-cx+W/2)%W-W/2; d=(dx/rx)**2+((yy-cy)/ry)**2; z=np.sqrt(np.clip(1-d,0,1))
+        s=np.clip(.22-(yy-cy)/ry*.55-dx/rx*.28+z*.35,0,1.1); v=dark+b*s**1.3
+        a=np.clip((1-d)*4,0,1); g[:]=g*(1-a)+v*a
+    x=0
+    while x<W:                                                         # far away: low, dim, broken
+        r=rng.uniform(10,26)
+        if rng.random()<.7: puff(x,rng.uniform(0,9),r,rng.uniform(3,6),2.2,.9)
+        x+=r*1.5
+    x=rng.uniform(0,30)
+    while x<W-40:
+        w=rng.uniform(46,120); base=rng.uniform(17,30) if w>70 else rng.uniform(12,20); tone=rng.uniform(.75,1.15)
+        n=int(w/7)
+        for _ in range(n):                                             # the dark belly
+            u=rng.uniform(-1,1); puff(x+w/2+u*w/2,base-3-6*u*u-rng.uniform(0,4),rng.uniform(9,17),rng.uniform(3,5.5),3.2*tone,1.6)
+        for lv in (.62,.36,.12):                                       # heads, the highest last and brightest
+            for _ in range(int(n*.62)):
+                u=rng.uniform(-1,1)*(1-.12*lv); puff(x+w/2+u*w*.5,base*lv+5*u*u+rng.uniform(-2,2),rng.uniform(7,15),rng.uniform(4,7.5),(7.5+4.5*(1-lv))*tone,2.1)
+        for _ in range(int(w/26)):                                     # shreds
+            puff(x+rng.uniform(.1,.9)*w,base+rng.uniform(-1,2),rng.uniform(5,12),rng.uniform(1.2,2.2),1.5,1.3)
+        x+=w+rng.uniform(4,34)
+    return np.clip(g,0,13)
+def grey_tiles(g, a, b, n):
+    """columns a..b of characters -> n glyphs of 8 x 2 pixels with 16 greys, and the map"""
+    px = g.reshape(32, 512, 2).mean(2); r = np.random.default_rng(1)
+    t = px.reshape(4, 8, 256, 2).swapaxes(1, 2)[:, a:b].reshape(-1, 16)
+    c = t[r.choice(len(t), n, replace=False)].copy(); c[0] = 0
+    for _ in range(40):
+        d = ((t[:, None] - c[None]) ** 2).sum(2); k = d.argmin(1)
+        for i in range(1, n):
+            m = t[k == i]; c[i] = m.mean(0) if len(m) else t[d.min(1).argmax()]
+    bay = (np.array([[0, 2], [3, 1]])[np.arange(8)[:, None] % 2, np.arange(2)[None]] + .5) / 4
+    return np.clip(np.floor(c.reshape(n, 8, 2) + bay), 0, 15).astype(int), k.reshape(4, b - a)
+
+
+ST0, ST1 = 72, 222
+sf, sm = grey_tiles(towers(4), ST0, ST1, 125); pages = np.zeros((4, 256), int); pages[:, ST0:ST1] = sm
+emit('storm', 'Storm clouds: 1K of characters for GTIA 9, and four pages of map, columns %d to %d.\nLoaded at STORMLOAD, and kept under the OS.' % (ST0, ST1 - 1),
+     [('StormLd', list((sf[:, :, 0] << 4 | sf[:, :, 1]).reshape(-1)) + [0] * 24 + list(pages.reshape(-1)))])
+
 # ------------------------------------------------------------------- sky
 # 9 rows; the hills take the last 3.  1 = hill (COLPF0), 2 = star or rain
 # (COLPF1), 3 = moonlit rim (COLPF2).
@@ -367,22 +414,28 @@ lead = [max(0, (27 - i) * 2 // 3) + (0, 5, 2, 7, 1, 4, 6, 3)[i % 8] for i in ran
 assert max(lead) <= 25
 arc = [int(round(44 * (1 - ((i - 23.5) / 24) ** 2))) for i in range(48)]
 def fishpic(deg):
-    """8 pixels of two colour clocks (3.5 scanlines) by 24 scanlines, nose to the right"""
-    ca, sa = math.cos(math.radians(deg)), math.sin(math.radians(deg)); out = []
+    """8 pixels of two colour clocks (3.5 scanlines) by 24 scanlines, nose to the right, for two
+    players: the first alone is the back and the tail, the second the belly, both the flank"""
+    ca, sa = math.cos(math.radians(deg)), math.sin(math.radians(deg)); one, two_ = [], []
     for y in range(24):
-        v = 0
+        a = b = 0
         for x in range(8):
-            n = 0
+            n = [0, 0, 0]
             for sy in range(4):
                 for sx in range(6):
                     px, py = (x + (sx + .5) / 6 - 4) * 3.5, 11.5 - (y + (sy + .5) / 4 - .5)
                     u, w = px * ca + py * sa, -px * sa + py * ca
-                    body = ((u - 3) / 10.5) ** 2 + (w / 5.6) ** 2 <= 1 and not (abs(u - 8.5) < 1.9 and abs(w - 1.5) < 1.2)
-                    n += body or (-14 < u < -5 and (-u - 11) * 1.3 < abs(w) < (-u - 5) * .8 + .8)
-            v = v * 2 + (n >= 11)
-        out.append(v)
-    return out
-fish = [fishpic(d) for d in (56, 30, 0, -30, -56)]
+                    if ((u - 3) / 10.5) ** 2 + (w / 5.6) ** 2 <= 1:
+                        if not (abs(u - 8.5) < 1.9 and abs(w - 1.5) < 1.2): n[0 if w > 1.6 else 1 if w > -1.8 else 2] += 1
+                    elif -14 < u < -5 and (-u - 11) * 1.3 < abs(w) < (-u - 5) * .8 + .8: n[0] += 1
+            on = sum(n) >= 11; k = n.index(max(n))
+            a = a * 2 + (on and k < 2); b = b * 2 + (on and k > 0)
+        one.append(a); two_.append(b)
+    return one, two_
+koi = [fishpic(d) for d in (56, 30, 0, -30, -56)]
+fish = [k[0] for k in koi]
+emit('koi', "The fish's second player, attitudes 0 to 3.  In what DistX leaves of a page.", [('FishB', sum((k[1] for k in koi[:4]), []))])
+emit('koi4', "The fish's second player, attitude 4.", [('FishB4', koi[4][1])])
 gl = logo * 3                                            # gold: colour 3, lit from the left
 for y in range(LH):
     for x in range(32):

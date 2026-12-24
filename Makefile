@@ -4,6 +4,7 @@
 #   make            assemble and check the memory layout
 #   make run        start it in atari800
 #   make test       layout, then the logic in a 6502 interpreter
+#   make water      film it on PAL and NTSC: is any of the sky's colour in the lake?
 #   make tables     check the wave tables against their generator
 #   make art        redraw clouds, hills, moon and Fuji (needs numpy)
 #   make music      the scores, from tools/gen_music.py
@@ -22,7 +23,7 @@ SOURCES := $(wildcard src/*.asm src/*.inc src/tables/*.asm src/art/*.asm)
 # an unpacked atari800 5.x, configured with --target=libatari800 and made
 LIBATARI800 ?= ../../atari800-libatari800
 
-.PHONY: all layout run test tables art music shot sheet clean
+.PHONY: all layout run test water tables art music shot sheet clean
 all: $(P).xex layout
 
 # atasm exits 0 on warnings, and "over-written" is the only notice it gives
@@ -58,6 +59,8 @@ run: $(P).xex
 	atari800 -config $(BUILD)/atari800.cfg -no-autosave-config -xl -pal -nobasic -run $<
 test: all
 	@$(PY) tools/test_demo.py $(P)
+water: all $(BUILD)/xray
+	@$(PY) tools/check_water.py $(P).xex $(BUILD)/water
 tables:
 	@$(PY) tools/gen_tables_all.py --check
 art:
@@ -68,6 +71,9 @@ music:
 shot: $(BUILD)/shot
 $(BUILD)/shot: tools/shot.c | $(BUILD)
 	gcc -O2 -o $@ $< -I$(LIBATARI800)/src/libatari800 $(LIBATARI800)/src/libatari800.a -lm -lpng -lz
+$(BUILD)/xray: tools/xray.c | $(BUILD)
+	gcc -O2 -o $@ $< -I$(LIBATARI800)/src/libatari800 $(LIBATARI800)/src/libatari800.a -lm -lpng -lz \
+	    -Wl,--wrap=GTIA_NewPmScanline,--wrap=GTIA_PutByte,--wrap=ANTIC_PutByte,--wrap=time
 sheet: $(P).xex $(BUILD)/shot
 	@mkdir -p $(BUILD)/frames && rm -f $(BUILD)/frames/*.ppm
 	@$(BUILD)/shot $(P).xex 15300 -o $(BUILD)/frames -e 300

@@ -41,17 +41,21 @@ SkyHiTab:
 VyDistTab:
     .BYTE 0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60
     .BYTE 64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124
+; Backwards: out of the water from 4, into it from 12.  Volume 0 ends it.  Soft and
+; short: there is music, and it has to do without its second voice meanwhile.
+FishF:  .byte 18,18,16,14, 60,60,54,48,42,36,30,26
+FishC:  .byte $80,$81,$82,$81, $80,$81,$81,$81,$82,$82,$82,$81
 FlashPalLo: .byte <FlashFull,<FlashFade,<FlashSheet
 FlashPalHi: .byte >FlashFull,>FlashFade,>FlashSheet
-; 14 backgrounds from the top row down, then the six of SkyPal.  The hills stay black: that is the silhouette.
+; 14 backgrounds from the top row down (dark behind the clouds, which GTIA ORs them into), then the six of SkyPal.  The hills stay black: that is the silhouette.
 FlashFull:
-        .byte $84,$84,$86,$86,$88,$88,$88,$8A,$8A,$8A,$8C,$8C,$8C,$8C
+        .byte $80,$80,$82,$84,$88,$88,$88,$8A,$8A,$8A,$8C,$8C,$8C,$8C
         .byte $06,$0E,$0A, $00,$0E,$0E
 FlashFade:
-        .byte $80,$80,$82,$82,$82,$84,$84,$84,$84,$86,$86,$86,$88,$88
+        .byte $80,$80,$80,$82,$82,$84,$84,$84,$84,$86,$86,$86,$88,$88
         .byte $02,$0A,$06, $00,$0C,$08
 FlashSheet:
-        .byte $82,$82,$82,$82,$82,$82,$80,$80,$80,$80,$82,$82,$82,$82
+        .byte $80,$80,$80,$82,$82,$82,$80,$80,$80,$80,$82,$82,$82,$82
         .byte $04,$0E,$08, $00,$0A,$82
         .INCLUDE "art/winter.asm"
         .INCLUDE "art/birds.asm"
@@ -75,6 +79,8 @@ DropTabs: .ds 8*512
         *= RISELOAD             ; only until Start has moved it
         .INCLUDE "art/rise.asm"
         .INCLUDE "art/stars.asm"    ; right behind it
+        *= STORMLOAD            ; only until Start has put it under the OS
+        .INCLUDE "art/storm.asm"
 
         *= SRCBASE
         .INCLUDE "tables/sinscaled.asm"
@@ -243,14 +249,12 @@ SpRow:      .ds 1
 ; life on the lake
 WinCol:     .ds 1
 LifeCnt:    .ds 1
-FlyY:       .ds 4
-FlyBit:     .ds 4
-FlyPh:      .ds 4
-FlyX:       .ds 2
 ShotT:      .ds 1
-FishT:      .ds 2               ; one is player 2, the other 3
-FishTop:    .ds 2
-FishX:      .ds 2
+FishT:      .ds 1               ; the fish: its age,
+FishN:      .ds 1               ; which of two places,
+FishTop:    .ds 1
+FishSn:     .ds 1               ; its sound
+FishX:      .ds 1
 FishGap:    .ds 1
 WatSz:      .ds 1
 ; the strike
@@ -274,6 +278,7 @@ DripC:      .ds 6
 DripY:      .ds 6
 DripP:      .ds 6
 HueLine:    .ds 28              ; the water's hue, per two scanlines
+HueAt:      .ds 1               ; whose turn it is
 MirFrom:    .ds 1
 DawnEnd:    .ds 1
 InVbi:      .ds 1
@@ -330,6 +335,8 @@ VarsEnd:
         .INCLUDE "skatetab.asm"
 ArtEnd:
 
+        .INCLUDE "stage.asm"
+        .INCLUDE "once.asm"
         *= $02E0
         .word Start
         .if LowEnd > CODEBASE

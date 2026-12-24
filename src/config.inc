@@ -102,7 +102,7 @@ P_DAWN       = 13               ; 1: players are the sun, the Fuji is characters
 P_RISE       = 14               ; scanlines of it out of the lake, 0..56
 P_WARM       = 15               ; the water's hue, 0 blue .. 65 gold
 P_WIN        = 16               ; a light in the window
-P_FLIES      = 17               ; fireflies
+                                ; 17 is free
 P_SHOT       = 18               ; a shooting star;    these three are
 P_FISH       = 19               ; so many fish leap;  set to 1 and do
 P_HIT        = 20               ; lightning hits it;  their thing once
@@ -116,7 +116,11 @@ P_BIRD       = 27               ; 1: cranes pass, once
 P_STAR       = 28               ; stars of the constellation that shine, 0..STARS
 P_METEOR     = 29               ; 1: a shooting star, 2: the one that hits; once
 P_GILD       = 30               ; how much of the Fuji it has turned to gold
-NPARAM       = 31
+P_MIST       = 31               ; mist on the lake: brightness at the horizon,
+                                ; 0 none .. 240, more would overflow
+P_GREY       = 32               ; storm clouds in 16 greys: 0 no, 1 get ready, 2 now
+NPARAM       = 33
+FOG_ROW      = 11               ; the mist's first character row
 STARS        = 40               ; must match gen_art.py, like
 STAR0_X      = 15               ; the place of the first of them
 P_NEXT       = $FE              ; next chapter: time starts at 0 again

@@ -33,11 +33,12 @@ Script:
         .byte    0,  P_FROST,  0,          0
         .byte    0,  P_CRACK,  0,          0
         .byte    0,  P_SKATE,  0,          0
-        .byte    0,  P_FLIES,  0,          0
         .byte    0,  P_BIRD,   0,          0
         .byte    0,  P_STAR,   0,          0
         .byte    0,  P_METEOR, 0,          0
         .byte    0,  P_GILD,   0,          0
+        .byte    0,  P_MIST,   0,          0
+        .byte    0,  P_GREY,   0,          0
         .byte    6,  P_WIN,    1,          0        ; somebody is awake
 ; --- a moonlit night --------------------------------------------------
         .byte   13,  P_SKY,    SKY_MOON,          120
@@ -49,7 +50,6 @@ Script:
         .byte   18,  P_MUSIC,  1,          0
         .byte   20,  P_MOON,   MOON_UP,    5
         .byte   33,  P_SHOT,   1,          0
-        .byte   34,  P_FLIES,  1,          0
 ; --- the Fuji rises behind the hills, and is mirrored -----------------
         .byte   38,  P_GHUE,   $30,        0
         .byte   38,  P_GLASS,  1,          0
@@ -61,14 +61,15 @@ Script:
         .byte   73,  P_MUSIC,  0,          0
         .byte   73,  P_RAIN,   1,          0
         .byte   74,  P_SKY,    SKY_STORM,          80
-        .byte   76,  P_FLIES,  0,          0
 ; The Fuji sinks behind the hills while it still glows, so that no black shape
 ; is left standing; in the storm it is back, at once and in all colours.
         .byte   76,  P_LOGO,   HIDDEN,     4
         .byte   78,  P_LCOL,   0,          30
+        .byte   78,  P_GREY,   1,          0
         .byte   84,  P_GLASS,  0,          0
         .byte   84,  P_RAIN,   2,          0
         .byte   84,  P_STORM,  1,          0
+        .byte   84,  P_GREY,   2,          0
         .byte   84,  P_AMP,    8,          90
         .byte   84,  P_DIM,    16,         30
 ; --- the storm --------------------------------------------------------
@@ -89,9 +90,11 @@ Script:
 ; --- it passes --------------------------------------------------------
         .byte  164,  P_RAIN,   3,          0
         .byte  170,  P_STORM,  1,          0
+        .byte  170,  P_GREY,   1,          0
         .byte  170,  P_AMP,    4,          90
         .byte  170,  P_DIM,    24,         22
         .byte  172,  P_RAIN,   2,          0
+        .byte  174,  P_GREY,   0,          0
         .byte  174,  P_SKY,    SKY_MOON,          80
         .byte  178,  P_STORM,  0,          0
         .byte  180,  P_RAIN,   1,          0
@@ -103,7 +106,6 @@ Script:
         .byte  182,  P_GX,     240,        4
         .byte  184,  P_MUSIC,  2,          0
         .byte  186,  P_WIN,    1,          0
-        .byte  188,  P_FLIES,  1,          0
         .byte  191,  P_SHOT,   1,          0
         .byte  199,  P_FISH,   4,          0
 ; --- and silence ------------------------------------------------------
@@ -111,7 +113,6 @@ Script:
         .byte  206,  P_DIM,    44,         18
         .byte  206,  P_AMP,    0,          60
         .byte  206,  P_RAIN,   0,          0
-        .byte  208,  P_FLIES,  0,          0
         .byte  214,  P_GLASS,  0,          0
         .byte  217,  P_MUSIC,  0,          0
         .byte  219,  P_NEXT,   0,          0
@@ -126,11 +127,14 @@ Script:
 ; A bar of the song is 3 units: two of accompaniment, three times eight, two.
         .byte    5,  P_MUSIC,  4,          0
         .byte    6,  P_WARM,   65,         13
+; Mist on the lake: the sun and the Fuji rise from it, and by day it dissolves.
+        .byte    8,  P_MIST,   178,        2        ; 23 rows, FogBank has 24
         .byte   10,  P_LOGO,   SUN_UP,     11
         .byte   16,  P_WIN,    0,          0
 ; --- what the lake took it gives back ---------------------------------
         .byte   26,  P_RISE,   56,         10
         .byte   26,  P_AMP,    5,          40
+        .byte   36,  P_MIST,   0,          2        ; gone by 52: the day's sky takes all the time there is
         .byte   44,  P_BIRD,   1,          0        ; before the sun at 56
         .byte   46,  P_AMP,    2,          90
 ; --- day: gold runs down the Fuji, the sun climbs, the lake turns blue --
@@ -139,7 +143,7 @@ Script:
         .byte   52,  P_LOGO,   SUN_HIGH,   7
         .byte   53,  P_WARM,   0,          7
         .byte   66,  P_FISH,   6,          0
-        .byte   78,  P_FISH,   3,          0
+        .byte   78,  P_FISH,   2,          0        ; the last is gone by 88: the sunset needs the time
 ; --- evening: the sun sets in the first snow --------------------------
         .byte   85,  P_BIRD,   1,          0
         .byte   88,  P_SKY,    5,          60

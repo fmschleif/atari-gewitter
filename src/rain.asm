@@ -219,6 +219,8 @@ StartRing:
         clc
         adc #DROP_FBASE
         sta Ch2Frq
+        lda FishT               ; not while a fish leaps: it has its own sound
+        bne FL_Ret
         lda #DROP_VOL0
         sta Ch2Vol
 FL_Ret: rts

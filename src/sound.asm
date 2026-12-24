@@ -92,6 +92,22 @@ SU_NoDuck:
         adc HissFrq,x           ; heavier rain also sounds brighter
         sta AUDF1
 SU_Ch2:
+        ldx FishSn              ; a fish: a breath of noise out of the water, a
+        beq SU_Drop             ; longer, darker one into it
+        ldy DawnAt              ; by day it is silent: the tune needs the channel
+        bne SU_FsN
+        lda FishF-1,x
+        sta AUDF2
+        lda FishC-1,x
+        sta AUDC2
+        and #$0F
+        sta Ch2Vol              ; music keeps off
+        bne SU_FsN
+        ldx #1                  ; over
+SU_FsN: dex
+        stx FishSn
+        jmp SU_Ch3
+SU_Drop:
         lda Ch2Vol
         beq SU_Ch3
         lda Ch2Frq              ; slide the pitch up (AUDF down)

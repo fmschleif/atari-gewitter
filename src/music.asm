@@ -95,8 +95,13 @@ MT_Unit:                        ; 12 to a beat
         lda MusOn               ; 0, 3, 6 and 9
         cmp #5
         bne MT_Trip
-        inc ArpAge              ; plucked: dies away faster
-        inc EchoAge
+        inc ArpAge              ; plucked: dies away faster, and stays at 255:
+        bne MT_PlA              ; 0 would strike it once more
+        dec ArpAge
+MT_PlA: inc EchoAge
+        bne MT_PlE
+        dec EchoAge
+MT_PlE:
         txa
         ora #16
         tax
@@ -241,8 +246,7 @@ MP_B:   lda #$28                ; 3+4 joined, clocked at 1.79 MHz
         sta AUDF3
         lda BassHi,x
         sta AUDF4
-        lda #0
-        sta AUDC3
+        jsr FishDive            ; AUDC3
         lda EnvBass,y
         ora #$A0
         sta AUDC4
